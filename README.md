@@ -14,7 +14,7 @@ streaming, caching, analytics, and an MCP server. **Runs entirely on free resour
 | **Agent** | LangGraph: guard → cache → plan (route/rewrite/decompose) → retrieve ⇄ rewrite → generate → verify citations |
 | **Security** | Document ACLs as a pre-filter in every query, ACL-checked image URLs, ACL-scoped cache, PII/secret redaction, direct + indirect prompt-injection defense |
 | **Quality** | 45-question golden set, ablations, reranker benchmark, threshold sweep, LLM-as-judge, **CI quality gate** |
-| **Ops** | FastAPI + SSE streaming, Postgres job queue (`SKIP LOCKED`), incremental ingestion, Prometheus `/metrics`, per-node traces, Docker Compose |
+| **Ops** | FastAPI + SSE streaming, Postgres job queue (`SKIP LOCKED`), incremental ingestion, Prometheus `/metrics`, per-node traces, one-command Docker Compose stack **smoke-tested end to end in CI** |
 | **Product** | Admin dashboard, **knowledge-gap clustering**, feedback loop, MCP server for Claude/Cursor/agents |
 
 ---
@@ -80,27 +80,39 @@ flowchart LR
 
 ## Quick start
 
+**One command (Docker, nothing else to install):**
+
 ```bash
-# 1. infra
-docker compose up -d qdrant postgres
-cp .env.example .env              # optional: add a free Gemini key (aistudio.google.com/apikey)
-
-# 2. backend
-cd backend && uv sync
-uv run python ../scripts/seed_corpus.py          # generate demo company "Northwind Robotics"
-uv run python -m atlas.ingestion.worker --sync   # index it (first run downloads ONNX models)
-uv run uvicorn atlas.main:app --port 8000
-
-# 3. frontend
-cd ../frontend && npm install && npm run dev     # http://localhost:5173
+docker compose up -d --build        # first boot: builds images + downloads ONNX models
+python scripts/smoke_test.py         # optional: 27 end-to-end checks against the running stack
 ```
 
-Or all-in-one: `docker compose up -d --build` → http://localhost:3000.
+Open http://localhost:3000 (API docs at http://localhost:8000/docs). On first start the stack
+generates the demo company corpus, the worker indexes it, and the UI is ready in a few minutes.
+Start-up order is enforced: databases healthy → `seed` → `api` healthy → `worker` + `web`.
+Uses ~3.5 GB RAM (API and worker each hold the ONNX models).
+
 Demo users (password `atlas-demo`): **evan** (new hire), **alice** (engineering), **harry** (HR),
 **lena** (VP, admin), all `@northwind.example`. Ask the same question as different users.
 
-**No API key?** Everything except answer generation works: ingestion, OCR, search, image search,
-ACLs, refusals, evals. Answers fall back to cited extractive passages.
+**Turn on generated answers (free):** `cp .env.example .env`, set `LLM_API_KEY` (Gemini:
+aistudio.google.com/apikey, or switch to Groq / local Ollama in the same file), then
+`docker compose up -d api worker`. **No key?** Everything else works: ingestion, OCR, hybrid and
+image search, ACLs, refusals, evals; answers fall back to cited extractive passages.
+
+**Your own documents:** upload them in the Admin tab and choose which groups may read each file.
+Restarts are incremental: unchanged files are never re-embedded.
+
+**Local development (hot reload):**
+
+```bash
+docker compose up -d qdrant postgres
+cd backend && uv sync
+uv run python ../scripts/seed_corpus.py          # generate demo company "Northwind Robotics"
+uv run python -m atlas.ingestion.worker --sync   # index it (first run downloads ONNX models)
+uv run uvicorn atlas.main:app --reload --port 8000
+cd ../frontend && npm install && npm run dev     # http://localhost:5173
+```
 
 ## Evaluate
 

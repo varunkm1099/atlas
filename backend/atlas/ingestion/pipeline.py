@@ -95,7 +95,8 @@ class IngestionPipeline:
 
         h = await run_in_threadpool(file_hash, path)
         if (existing and not force and existing.content_hash == h
-                and sorted(existing.allowed_groups) == sorted(groups)):
+                and sorted(existing.allowed_groups) == sorted(groups)
+                and self._assets_present(existing)):
             stats.status = "unchanged"
             return stats
 
@@ -156,12 +157,18 @@ class IngestionPipeline:
         for rel, p in sorted(on_disk.items()):
             d = known.get(rel)
             if (d is None or d.content_hash != await run_in_threadpool(file_hash, p)
-                    or sorted(d.allowed_groups) != sorted(groups_for(rel, rules))):
+                    or sorted(d.allowed_groups) != sorted(groups_for(rel, rules))
+                    or not self._assets_present(d)):
                 to_upsert.append(rel)
         to_delete = sorted(set(known) - set(on_disk))
         return to_upsert, to_delete
 
     # ------------------------------------------------------------- helpers ---
+    def _assets_present(self, d: Document) -> bool:
+        """An index restored without its extracted images (e.g. a new data volume next to
+        an old vector index) is stale even if the source file is unchanged."""
+        return not d.image_count or (self.assets / d.id).is_dir()
+
     def _ocr(self, doc: ParsedDocument) -> None:
         for img in doc.images:
             img.ocr_text = ocr_image(self.assets / img.asset_path)

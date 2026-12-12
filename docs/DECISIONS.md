@@ -145,3 +145,20 @@ Refused questions and thumbs-down answers are embedded and clustered (greedy cen
 cosine ≥ 0.72). The admin dashboard shows "37 people asked about X and we have no doc".
 This turns the assistant into a **feedback loop for documentation owners**. It is the
 feature that makes the tool useful to the company, not just to the person asking.
+
+## ADR-015: One-command stack, verified from a clean clone in CI
+`docker compose up -d --build` is the whole install. Order is enforced with health checks:
+databases → a one-shot `seed` job → `api` healthy (it owns schema creation, so the worker
+can't race it) → `worker` (initial sync, then it keeps draining the queue) and `web`. The
+API health check allows a long start period because first boot downloads the ONNX models.
+The corpus and extracted images live in a named volume shared by `api` (uploads) and
+`worker` (ingestion). A bind mount breaks on Linux, where the non-root container user can't
+write a host folder owned by someone else. The LLM key is optional (`.env` is not required),
+so a reviewer can run the project with zero configuration.
+**Self-healing sync.** An index whose extracted images are missing (for example a fresh data
+volume next to an old vector index) is treated as stale and re-ingested, so image citations
+can't silently 404. Found while testing exactly that case.
+**Evidence.** `scripts/smoke_test.py` runs 27 checks through nginx: auth, multimodal answers,
+ACLs on answers, search and image URLs, reverse image search, SSE, guardrails, and live upload →
+queue → worker → answerable. It passes on a fresh clone and after a restart (0 documents
+re-embedded), and runs on every push as the `stack-smoke` CI job.

@@ -1,4 +1,4 @@
-.PHONY: infra seed ingest api web eval eval-ablations eval-e2e test lint up
+.PHONY: infra seed ingest api web eval eval-ablations eval-e2e test lint up smoke down
 
 infra:            ## start Qdrant + Postgres
 	docker compose up -d qdrant postgres
@@ -22,3 +22,7 @@ lint:
 	cd backend && uv run ruff check atlas tests
 up:               ## full stack in Docker
 	docker compose up -d --build
+smoke:            ## end-to-end check of the running stack
+	python scripts/smoke_test.py
+down:
+	docker compose down
