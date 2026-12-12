@@ -1,0 +1,9 @@
+{
+  "hit@5": {"min": 0.95},
+  "recall@5": {"min": 0.93},
+  "mrr": {"min": 0.85},
+  "image_hit": {"min": 0.8},
+  "correct_refusal_rate": {"min": 0.85},
+  "false_refusal_rate": {"max": 0.1},
+  "acl_leaks": {"max": 0}
+}
