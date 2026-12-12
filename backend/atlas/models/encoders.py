@@ -2,7 +2,7 @@
 
 Design notes
 ------------
-* All models are ONNX (fastembed): no PyTorch, ~10x smaller Docker image, fast on CPU.
+* All models are ONNX (fastembed): no PyTorch/CUDA stack in the image, fast on CPU.
 * Models are lazily loaded singletons: the API process pays the load cost once and
   tests that do not need a model never load it.
 * Inference is CPU-bound, so async callers go through ``run_in_threadpool`` to keep the

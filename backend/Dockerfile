@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Multi-stage build: dependencies are resolved with uv in a builder stage, the runtime
-# image only carries the virtualenv. No PyTorch: all models are ONNX (~1 GB smaller).
+# image only carries the virtualenv. No PyTorch: all models run on ONNX Runtime.
 
 FROM python:3.12-slim AS builder
 COPY --from=ghcr.io/astral-sh/uv:0.8 /uv /bin/uv

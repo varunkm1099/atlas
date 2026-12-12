@@ -117,9 +117,12 @@ interface.
 
 ## ADR-011: Semantic cache with correctness guarantees
 Cache entries are scoped by ACL hash, stored only when the grounding score is at least 0.5 and
-no guardrail flag was raised, expire after a TTL, and are **evicted when any document they
+no *cited* source was flagged for prompt injection, expire after a TTL, and are **evicted when any document they
 cited is re-ingested**. Follow-up turns are never cached, because they depend on history.
 A cache that can serve stale or cross-permission answers is worse than no cache.
+**Bug found by an integration test:** at first *any* flagged retrieved chunk disabled caching. The
+poisoned wiki page mentions the VPN, so every VPN question skipped the cache. The rule now
+looks only at sources the answer actually cites.
 
 ## ADR-012: Postgres as the job queue (`FOR UPDATE SKIP LOCKED`)
 **Options.** Celery + Redis, RQ, or Postgres.
