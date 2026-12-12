@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -599,6 +600,9 @@ ACL = {
 
 
 def main() -> None:
+    if "--if-missing" in sys.argv and (ROOT / "acl.json").exists():
+        print(f"Corpus already present at {ROOT}; skipping (drop --if-missing to rebuild)")
+        return
     if ROOT.exists():
         shutil.rmtree(ROOT)
     for rel, text in MD.items():

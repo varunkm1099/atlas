@@ -123,8 +123,11 @@ def main() -> None:
     ap.add_argument("--sync", action="store_true", help="scan corpus and enqueue changes")
     ap.add_argument("--once", action="store_true", help="exit when the queue is empty")
     ap.add_argument("--reindex", action="store_true", help="re-embed every document")
+    ap.add_argument("--watch", action="store_true",
+                    help="keep consuming the queue after --sync (the Docker worker mode)")
     a = ap.parse_args()
-    asyncio.run(run(sync=a.sync, once=a.once or a.sync or a.reindex, reindex=a.reindex))
+    once = a.once or ((a.sync or a.reindex) and not a.watch)
+    asyncio.run(run(sync=a.sync, once=once, reindex=a.reindex))
 
 
 if __name__ == "__main__":
